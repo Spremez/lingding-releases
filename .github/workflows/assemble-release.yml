@@ -39,7 +39,7 @@ permissions:
 jobs:
   assemble-overlay:
     if: ${{ inputs.overlay_branch != '' }}
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
