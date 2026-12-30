@@ -87,7 +87,7 @@ jobs:
           # 1. Patch LingDing.exe 64-byte ElectronAsarIntegrity and verify exact bit-identical SHA-256
           exe_path = os.path.join(usb, "LingDing/win-x64/LingDing.exe")
           data = open(exe_path, "rb").read()
-          pat = re.compile(rb'(\[\{"file":"resources\\\\\\\\app\.asar","alg":"SHA256","value":")([0-9a-f]{64})("\}\])')
+          pat = re.compile(rb'(\[\{"file":"resources\\\\app\.asar","alg":"SHA256","value":")([0-9a-f]{64})("\}\])')
           m = pat.search(data)
           assert m is not None, "ElectronAsarIntegrity block not found in LingDing.exe"
           new_data = data[:m.start(2)] + meta["win_asar_header_sha256"].encode("ascii") + data[m.end(2):]
