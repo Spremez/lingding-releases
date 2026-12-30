@@ -1,0 +1,46 @@
+name: Assemble Release ZIP
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag whose usb-dist.zip.NNN chunks should be merged"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - name: Assemble chunks, verify SHA-256, publish usb-dist.zip, and clean up chunks
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/release-work
+          cd /tmp/release-work
+          gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" \
+            --pattern "SHA256SUMS.txt" \
+            --pattern "usb-dist.zip.[0-9][0-9][0-9]"
+          LC_ALL=C
+          shopt -s nullglob
+          parts=(usb-dist.zip.[0-9][0-9][0-9])
+          if [ "${#parts[@]}" -eq 0 ]; then
+            echo "No usb-dist.zip.NNN chunks found on release $RELEASE_TAG" >&2
+            exit 1
+          fi
+          echo "Merging ${#parts[@]} chunks: ${parts[*]}"
+          cat "${parts[@]}" > usb-dist.zip
+          ls -lh usb-dist.zip
+          sha256sum -c SHA256SUMS.txt
+          gh release upload "$RELEASE_TAG" ./usb-dist.zip --clobber -R "$GITHUB_REPOSITORY"
+          for part in "${parts[@]}"; do
+            gh release delete-asset "$RELEASE_TAG" "$part" -y -R "$GITHUB_REPOSITORY"
+          done
+          gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --json tagName,url,assets
